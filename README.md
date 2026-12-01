@@ -1,1 +1,21 @@
-# MAP-8-7
+# PCG Territory Map
+
+Published at https://dillonpaschall14.github.io/MAP-8-7/.
+
+All mapped ZIP areas are serviced for all trades. Territory assignment identifies the intake coordinator and project manager.
+
+## Controls
+
+- Search by five-digit ZIP or city. Cities with multiple ZIPs return individual ZIP choices with their assigned teams.
+- Show All Territories resets the selection and displays the full coverage area. Team buttons filter and fit their respective territories.
+- Territory colors are the default. Property-value shading is optional; each selected ZIP shows the available value basis and source information.
+- Click a ZIP for its coordinator, project manager, backup coordinator, and escalation contact.
+- City labels are deduplicated and spaced according to the current view; ZIP labels appear at close zoom.
+
+## Updating the map
+
+`zip-search.js` contains the shared interface and is embedded by `master.py` into the standalone `index.html`. Update both the shared script and the published HTML when changing the interface.
+
+To regenerate from the original geospatial sources, run `master.py` alongside the original `Zip Code 4-7-26.csv`, `territory_divider_line.geojson`, and complete `tl_2020_us_zcta520` shapefile set. These large/local source files are not included in this repository. `territory-additions.geojson` preserves the supplemental ZIPs and their assignments, values, and source metadata. Generation requires pandas, GeoPandas, Folium, and pyogrio.
+
+The original property-value data do not record a source or valuation date. Supplemental entries preserve their recorded ACS 2024 five-year median owner-occupied home values and source links. These are different measures; the interface labels them accordingly. UI update dates are not valuation dates.

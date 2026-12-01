@@ -143,6 +143,8 @@ else:
 
 # Supplemental ZIPs retain their source geometry, territory, and labeled ACS medians.
 additions_file = Path(__file__).with_name("territory-additions.geojson")
+if not additions_file.exists():
+    raise FileNotFoundError("territory-additions.geojson is required to preserve all added ZIPs")
 if additions_file.exists():
     additions = gpd.read_file(additions_file).to_crs(merged_clean.crs)
     merged_clean = merged_clean[~merged_clean["ZIP Code"].isin(additions["ZIP Code"])]
@@ -154,6 +156,7 @@ if additions_file.exists():
 # CREATE MAP
 # =========================================================
 m = folium.Map(location=[32.7767, -96.7970], zoom_start=9, tiles=None)
+m.get_root().header.add_child(folium.Element("<title>PCG Territory Map</title>"))
 
 # Standard OpenStreetMap background; browser defaults preserve referrer and caching.
 folium.TileLayer(
@@ -197,30 +200,7 @@ zip_search._template = Template(
 )
 zip_search.add_to(m)
 
-# =========================================================
-# CITY LABELS
-# =========================================================
-for _, row in merged_clean.iterrows():
-    city = str(row["City"]).strip() if pd.notnull(row["City"]) else ""
-    lat = row["centroid_lat"]
-    lon = row["centroid_lon"]
-
-    if city:
-        folium.Marker(
-            location=[lat, lon],
-            icon=folium.DivIcon(html=f"""
-                <div style="
-                    font-size:10px;
-                    font-weight:bold;
-                    color:#222;
-                    text-align:center;
-                    text-shadow: 0 0 2px #fff;
-                    white-space: nowrap;
-                ">
-                    {city}
-                </div>
-            """)
-        ).add_to(m)
+# City labels are managed by zip-search.js at the current zoom level.
 
 # =========================================================
 # PCG WAREHOUSE
@@ -242,50 +222,7 @@ folium.Marker(
     popup=folium.Popup("<strong>PCG Warehouse</strong><br>2802 Singleton St<br>Rowlett, TX 75088")
 ).add_to(m)
 
-# =========================================================
-# LEGEND
-# =========================================================
-legend_html = """
-<div style="
-    position: fixed;
-    bottom: 40px;
-    left: 40px;
-    width: 230px;
-    border: 2px solid #ccc;
-    background-color: white;
-    z-index: 9999;
-    font-size: 12px;
-    padding: 10px;
-    box-shadow: 2px 2px 6px rgba(0,0,0,0.3);
-    line-height: 1.4;
-">
-<b>Shading by Team & Property Value</b><br><br>
-
-<b style="color:#2ca02c;">Bonnie/Landry (Green)</b><br>
-<div style="margin-left:10px;">
-  <i style="background:#e5f5e0;width:18px;height:12px;float:left;margin-right:6px;"></i>&lt; $200k<br>
-  <i style="background:#a1d99b;width:18px;height:12px;float:left;margin-right:6px;"></i>$200k–349k<br>
-  <i style="background:#74c476;width:18px;height:12px;float:left;margin-right:6px;"></i>$350k–499k<br>
-  <i style="background:#31a354;width:18px;height:12px;float:left;margin-right:6px;"></i>$500k–699k<br>
-  <i style="background:#006d2c;width:18px;height:12px;float:left;margin-right:6px;"></i>≥ $700k<br>
-</div><br>
-
-<b style="color:#1f77b4;">Shelby/Michael (Blue)</b><br>
-<div style="margin-left:10px;">
-  <i style="background:#deebf7;width:18px;height:12px;float:left;margin-right:6px;"></i>&lt; $200k<br>
-  <i style="background:#9ecae1;width:18px;height:12px;float:left;margin-right:6px;"></i>$200k–349k<br>
-  <i style="background:#6baed6;width:18px;height:12px;float:left;margin-right:6px;"></i>$350k–499k<br>
-  <i style="background:#3182bd;width:18px;height:12px;float:left;margin-right:6px;"></i>$500k–699k<br>
-  <i style="background:#08519c;width:18px;height:12px;float:left;margin-right:6px;"></i>≥ $700k<br>
-</div>
-</div>
-"""
-m.get_root().html.add_child(folium.Element(legend_html))
-
-# =========================================================
-# LAYER CONTROL
-# =========================================================
-folium.LayerControl().add_to(m)
+# Territory navigation, shading legend, and ZIP details are managed by zip-search.js.
 
 # =========================================================
 # SAVE MAP
@@ -294,3 +231,4 @@ m.save(OUTPUT_HTML)
 print("Map saved successfully as index.html")
 print("Landry manual overrides applied:", sorted(landry_override_zips))
 print("Michael manual overrides applied:", sorted(michael_override_zips))
+
