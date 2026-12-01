@@ -158,7 +158,14 @@ function pcgAddZipSearch(map, zipLayer) {
             michael: {name: 'Shelby / Michael', coordinator: 'Shelby Holt', pm: 'Michael Paschall', backup: 'Bonnie Hill', color: '#2873ab', fill: '#7ab4da'},
             unknown: {name: 'Assignment not recorded', coordinator: 'Not recorded', pm: 'Not recorded', backup: 'Kim Mauldin', color: '#6b7280', fill: '#cbd5e1'}
         };
-        var state = {team: 'all', values: false, selected: null, collapsed: false};
+        var state = {team: 'all', values: false, selected: null, collapsed: false, estimators: true};
+        // Approximate city-center pins supplied by Dillon; never a home address or live location.
+        var estimatorCities = [
+            {name: 'Austin Chandler', city: 'Justin', initials: 'AC', latlng: [33.08484, -97.29613], direction: 'left'},
+            {name: 'Ryan Kanaman', city: 'Wylie', initials: 'RK', latlng: [33.0151, -96.5389], direction: 'top'},
+            {name: 'Dylan McKay', city: 'Caddo Mills', initials: 'DM', latlng: [33.065705, -96.22694], direction: 'right'}
+        ];
+        var estimatorLayer = L.layerGroup(), estimatorMarkers = [];
         var entries = [], byZip = Object.create(null), labelMarkers = [], teamButtons = {};
         var panel, body, input, results, status, card, legend, collapseButton, pendingSearch, labelFrame = null;
         var labelPaneName = 'pcgCityLabels';
@@ -217,6 +224,13 @@ function pcgAddZipSearch(map, zipLayer) {
         if (map.zoomControl) map.zoomControl.setPosition('topright');
         var labelPane = map.getPane(labelPaneName) || map.createPane(labelPaneName);
         labelPane.style.zIndex = 610; labelPane.style.pointerEvents = 'none';
+        // Draw the existing street map above the ZIP fills. Multiply keeps the
+        // light background transparent to territory colors and city text dark.
+        var basePane = map.getPane('tilePane');
+        basePane.style.zIndex = 450;
+        basePane.style.mixBlendMode = 'multiply';
+        basePane.style.pointerEvents = 'none';
+        basePane.style.filter = 'contrast(1.12) saturate(.7)';
 
         if (!document.getElementById('pcg-territory-styles')) {
             var styles = element('style'); styles.id = 'pcg-territory-styles';
@@ -230,6 +244,8 @@ function pcgAddZipSearch(map, zipLayer) {
                 .pcg-card{border-top:1px solid #e0e8e2;margin-top:14px;padding-top:14px}.pcg-card:empty{display:none}.pcg-card h3{margin:0;font-size:21px;line-height:1.2;letter-spacing:-.3px}.pcg-card-city{color:#566e60;font-size:13px;margin:4px 0 10px}.pcg-badge{display:inline-block;border-radius:5px;background:#edf6ef;color:#326047;font-size:10px;font-weight:750;letter-spacing:.5px;text-transform:uppercase;padding:4px 6px;margin-bottom:11px}.pcg-details{display:grid;grid-template-columns:86px 1fr;gap:7px 8px;margin:0;font-size:13px}.pcg-details dt{color:#748378;font-size:12px}.pcg-details dd{margin:0;font-weight:600;color:#2b4435}.pcg-note{font-size:12px;color:#576f5e;margin:11px 0 0}.pcg-value-details{margin-top:12px;border-top:1px solid #e6eae7;padding-top:10px;color:#566c5f;font-size:11px}.pcg-value-details summary{cursor:pointer;font-weight:650;color:#52695a}.pcg-value-details p{margin:7px 0}.pcg-panel a{color:#2a6b8a!important;background:transparent!important;width:auto!important;height:auto!important;line-height:inherit!important;border:0!important;display:inline!important}.pcg-source-link{overflow-wrap:anywhere}
                 .pcg-legend{margin-top:13px;padding-top:11px;border-top:1px solid #e2e9e4;font-size:11px;color:#67786d}.pcg-legend-row{display:flex;align-items:center;gap:7px;margin:4px 0}.pcg-swatch{width:13px;height:10px;border:1px solid #0002;border-radius:2px;display:inline-block;flex:0 0 auto}.pcg-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:6px 0 3px}.pcg-scale div{height:8px;border-radius:2px}.pcg-scale-labels{display:flex;justify-content:space-between;font-size:10px}.pcg-legend-caption{margin:8px 0 0;font-size:10px;line-height:1.45}
                 .pcg-map-label{background:transparent!important;border:0!important;pointer-events:none!important}.pcg-map-label span{display:block;width:max-content;white-space:nowrap;font:600 11px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#244835;text-shadow:0 0 3px white,0 0 3px white,1px 1px 0 white;transform:translate(-50%,-50%);text-align:center;pointer-events:none}.pcg-map-label.pcg-map-label-selected span{font-weight:800;color:#8c2022;background:#fffef5;border:1px solid #ddbbb7;border-radius:4px;padding:2px 5px}
+                .pcg-estimator-pin{border:0;background:transparent}.pcg-estimator-pin span{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#653797;border:2px solid #fff;box-shadow:0 2px 6px #28123f66;color:#fff}.pcg-estimator-pin b{transform:rotate(45deg);font:750 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+                .pcg-estimator-label{background:#fff;border:1px solid #653797;color:#38204e;box-shadow:0 2px 7px #24143025;padding:6px 9px;border-radius:6px;opacity:1;font:600 14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.pcg-estimator-label strong,.pcg-estimator-label small{display:block}.pcg-estimator-label small{font-size:12px;font-weight:500;color:#655574;margin-top:2px}.pcg-estimator-popup{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.pcg-estimator-popup p{margin:8px 0!important}.pcg-estimator-swatch{width:12px;height:12px;border-radius:50%;background:#653797;flex:0 0 auto}
                 @media(max-width:600px){.pcg-panel{width:290px;max-width:calc(100vw - 70px);border-radius:11px}.pcg-head{padding:11px 12px 9px}.pcg-title{font-size:18px}.pcg-body{padding:10px 12px 12px;max-height:min(47dvh,420px)}.pcg-filter-label{margin-top:12px}.pcg-results{max-height:140px}.pcg-card{margin-top:11px;padding-top:11px}.pcg-team-button{min-height:42px}.pcg-map-label span{font-size:10px}.pcg-warehouse-label{font-size:10px!important}}
                 @media(max-height:480px){.pcg-body{max-height:calc(100dvh - 115px)}}
             `;
@@ -238,9 +254,9 @@ function pcgAddZipSearch(map, zipLayer) {
 
         function styleFor(entry) {
             var team = teams[entry.team], selected = state.selected === entry;
-            return {color: selected ? '#b51e2c' : team.color, weight: selected ? 4 : 1.6, opacity: visible(entry) ? 1 : 0,
+            return {color: selected ? '#b51e2c' : team.color, weight: selected ? 4 : (map.getZoom() < 10 ? 0.8 : 1.3), opacity: visible(entry) ? (selected ? 1 : 0.78) : 0,
                 fillColor: state.values ? (entry.properties.fillColor || team.fill) : team.fill,
-                fillOpacity: visible(entry) ? (selected ? 0.15 : 0.38) : 0};
+                fillOpacity: visible(entry) ? (selected ? 0.15 : (state.values ? 0.38 : 0.30)) : 0};
         }
         function applyStyle(entry) {
             entry.layer.setStyle(styleFor(entry));
@@ -384,6 +400,16 @@ function pcgAddZipSearch(map, zipLayer) {
             var toggleLabel = element('label', 'pcg-toggle', null, body), toggle = element('input', '', null, toggleLabel);
             toggle.type = 'checkbox'; toggle.setAttribute('aria-label', 'Show property-value shading'); element('span', '', 'Show property-value shading', toggleLabel);
             toggle.addEventListener('change', function () { state.values = toggle.checked; applyStyles(); renderLegend(); if (state.selected) renderCard(state.selected); });
+            var estimatorToggleLabel = element('label', 'pcg-toggle', null, body), estimatorToggle = element('input', '', null, estimatorToggleLabel);
+            estimatorToggle.type = 'checkbox'; estimatorToggle.checked = true;
+            estimatorToggle.setAttribute('aria-label', 'Show estimator home cities');
+            element('span', 'pcg-estimator-swatch', null, estimatorToggleLabel);
+            element('span', '', 'Show estimator home cities', estimatorToggleLabel);
+            estimatorToggle.addEventListener('change', function () {
+                state.estimators = estimatorToggle.checked;
+                if (state.estimators) estimatorLayer.addTo(map); else map.removeLayer(estimatorLayer);
+                queueLabels();
+            });
             status = element('div', 'pcg-status', '', body); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
             results = element('div', 'pcg-results', null, body); results.setAttribute('aria-label', 'Matching ZIP codes');
             card = element('div', 'pcg-card', null, body); card.setAttribute('aria-label', 'Selected ZIP details');
@@ -392,6 +418,22 @@ function pcgAddZipSearch(map, zipLayer) {
             panel.addEventListener('keydown', function (event) { event.stopPropagation(); }); return panel;
         };
         control.addTo(map);
+        estimatorCities.forEach(function (person) {
+            var icon = element('span', '', null); element('b', '', person.initials, icon);
+            var marker = L.marker(person.latlng, {
+                title: person.name + ' — ' + person.city + ' (home city)',
+                alt: person.name + ' — ' + person.city + ' (home city)',
+                zIndexOffset: 1200,
+                icon: L.divIcon({className: 'pcg-estimator-pin', html: icon, iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36]})
+            }).addTo(estimatorLayer);
+            var label = element('div', '', null); element('strong', '', person.name, label); element('small', '', person.city + ' · Home city', label);
+            marker.bindTooltip(label, {permanent: true, direction: person.direction, offset: person.direction === 'top' ? [0, -40] : [person.direction === 'left' ? -18 : 18, -24], className: 'pcg-estimator-label', opacity: 1});
+            var popup = element('div', 'pcg-estimator-popup', null);
+            element('strong', '', person.name, popup); element('p', '', 'Home city: ' + person.city + ', TX', popup);
+            element('p', '', 'Approximate city center. Confirm the estimator’s current location and availability before dispatch.', popup);
+            marker.bindPopup(popup); estimatorMarkers.push(marker);
+        });
+        estimatorLayer.addTo(map);
         // The generated map bound its tooltip to the group; replace that binding too.
         if (zipLayer.unbindTooltip) zipLayer.unbindTooltip();
         entries.forEach(function (entry) {
@@ -421,6 +463,11 @@ function pcgAddZipSearch(map, zipLayer) {
             var occupied = [], mapRect = map.getContainer().getBoundingClientRect(), panelRect = panel.getBoundingClientRect();
             occupied.push({left: panelRect.left - mapRect.left - 8, right: panelRect.right - mapRect.left + 8, top: panelRect.top - mapRect.top - 8, bottom: panelRect.bottom - mapRect.top + 8});
             occupied.push({left: size.x - 65, right: size.x, top: 0, bottom: 135});
+            // Keep ZIP labels out of the office and estimator labels.
+            map.getContainer().querySelectorAll('.pcg-estimator-label,.pcg-warehouse-label,.pcg-estimator-pin').forEach(function (node) {
+                var rect = node.getBoundingClientRect();
+                occupied.push({left: rect.left - mapRect.left - 6, right: rect.right - mapRect.left + 6, top: rect.top - mapRect.top - 6, bottom: rect.bottom - mapRect.top + 6});
+            });
             var canvas = document.createElement('canvas'), context = canvas.getContext('2d');
             if (context) context.font = '600 ' + (size.x <= 600 ? 10 : 11) + 'px Segoe UI,Arial,sans-serif';
             candidates.forEach(function (candidate) {
@@ -435,6 +482,14 @@ function pcgAddZipSearch(map, zipLayer) {
             });
         }
         map.on('zoomend moveend resize', queueLabels);
+        map.on('zoomend', function () {
+            entries.forEach(applyStyle);
+            estimatorMarkers.forEach(function (marker) {
+                // Compact views retain the named, clickable pins without crowding the map.
+                if (map.getSize().x <= 600 || map.getZoom() < 8) marker.closeTooltip();
+                else if (state.estimators) marker.openTooltip();
+            });
+        });
         map.on('overlayadd overlayremove', function () { applyStyles(); queueLabels(); });
         if (typeof ResizeObserver !== 'undefined') {
             var observer = new ResizeObserver(queueLabels); observer.observe(panel);

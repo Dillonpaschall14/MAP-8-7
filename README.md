@@ -10,6 +10,8 @@ All mapped ZIP areas are serviced for all trades. Territory assignment identifie
 - Show All Territories resets the selection and displays the full coverage area. Team buttons filter and fit their respective territories.
 - Territory colors are the default. Property-value shading is optional; each selected ZIP shows the available value basis and source information.
 - Click a ZIP for its coordinator, project manager, backup coordinator, and escalation contact.
+- Purple home-city pins identify Austin Chandler in Justin, Ryan Kanaman in Wylie, and Dylan McKay in Caddo Mills. These are approximate city centers, not home addresses or live locations. Use the checkbox to show or hide the pins; click a pin for details.
+- The existing OpenStreetMap layer renders above the lighter territory shading with multiply blending to keep city names dark. ZIP outlines are thinner at regional zoom levels.
 - City names come from OpenStreetMap only, avoiding duplicate labels at ZIP-area centers. ZIP-only labels appear at close zoom.
 - The red pin identifies the PCG office at 2802 Singleton St, Rowlett.
 
