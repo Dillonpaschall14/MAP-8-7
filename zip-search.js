@@ -15,7 +15,6 @@ function pcgAddZipSearch(map, zipLayer) {
         var entries = [], byZip = Object.create(null), labelMarkers = [], teamButtons = {};
         var panel, body, input, results, status, card, legend, collapseButton, pendingSearch, labelFrame = null;
         var labelPaneName = 'pcgCityLabels';
-        var majorCities = ['Dallas','Fort Worth','Arlington','Denton','McKinney','Plano','Frisco','Sherman','Tyler','Athens','Corsicana','Waxahachie','Greenville','Rockwall','Rowlett','Terrell'];
 
         function normalize(value) {
             return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -263,26 +262,13 @@ function pcgAddZipSearch(map, zipLayer) {
         function updateLabels() {
             labelMarkers.forEach(function (marker) { map.removeLayer(marker); }); labelMarkers = [];
             if (!map.hasLayer(zipLayer)) return;
-            var zoom = map.getZoom(), size = map.getSize(), active = entries.filter(visible), candidates = [], priorityKeys = majorCities.map(normalize);
+            // OpenStreetMap supplies geographically placed city names. ZIP centroids
+            // are postal-area centers, so repeating city names here misplaces them.
+            var zoom = map.getZoom(), size = map.getSize(), active = entries.filter(visible), candidates = [];
             if (zoom >= 11) {
-                candidates = active.map(function (entry) { return {text: entry.zip + (zoom >= 12 ? ' · ' + entry.city.split('/')[0].trim() : ''), center: entry.center, selected: entry === state.selected, rank: 100}; });
-            } else {
-                var groups = Object.create(null);
-                active.forEach(function (entry) {
-                    var name = cityDisplay(entry.city.split('/')[0]), key = normalize(name); if (!key) return;
-                    if (!groups[key]) groups[key] = {name: name, entries: []}; groups[key].entries.push(entry);
-                });
-                Object.keys(groups).forEach(function (key) {
-                    var group = groups[key], rank = priorityKeys.indexOf(key); if (zoom < 9 && rank < 0) return;
-                    var meanLat = 0, meanLng = 0;
-                    group.entries.forEach(function (entry) { meanLat += entry.center.lat; meanLng += entry.center.lng; });
-                    meanLat /= group.entries.length; meanLng /= group.entries.length;
-                    var representative = group.entries.slice().sort(function (a, b) {
-                        return Math.pow(a.center.lat - meanLat, 2) + Math.pow(a.center.lng - meanLng, 2) - Math.pow(b.center.lat - meanLat, 2) - Math.pow(b.center.lng - meanLng, 2);
-                    })[0];
-                    candidates.push({text: group.name, center: representative.center, selected: false, rank: rank < 0 ? 100 - Math.min(group.entries.length, 40) : rank});
-                });
-                if (state.selected && visible(state.selected)) candidates.unshift({text: state.selected.zip + ' · ' + state.selected.city, center: state.selected.center, selected: true, rank: -1});
+                candidates = active.map(function (entry) { return {text: entry.zip, center: entry.center, selected: entry === state.selected, rank: 100}; });
+            } else if (state.selected && visible(state.selected)) {
+                candidates.push({text: state.selected.zip, center: state.selected.center, selected: true, rank: -1});
             }
             candidates.sort(function (a, b) { return Number(b.selected) - Number(a.selected) || a.rank - b.rank || a.text.localeCompare(b.text); });
             var occupied = [], mapRect = map.getContainer().getBoundingClientRect(), panelRect = panel.getBoundingClientRect();

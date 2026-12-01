@@ -195,10 +195,10 @@ zip_search._template = Template(
 )
 zip_search.add_to(m)
 
-# City labels are managed by zip-search.js at the current zoom level.
+# OpenStreetMap supplies city names; zip-search.js adds ZIP-only labels at close zoom.
 
 # =========================================================
-# PCG WAREHOUSE
+# PCG OFFICE
 # Address pin from PCG's published Google Maps address link.
 # =========================================================
 m.get_root().header.add_child(folium.Element('''
@@ -208,13 +208,13 @@ m.get_root().header.add_child(folium.Element('''
 '''))
 folium.Marker(
     location=[32.9011982, -96.576295],
-    title="PCG Warehouse",
-    alt="PCG Warehouse",
+    title="PCG office",
+    alt="PCG office",
     z_index_offset=1000,
     icon=folium.Icon(color="red", icon="home", prefix="fa"),
-    tooltip=folium.Tooltip("PCG Warehouse", permanent=True, direction="right",
+    tooltip=folium.Tooltip("PCG office", permanent=True, direction="right",
                           offset=(12, -26), class_name="pcg-warehouse-label"),
-    popup=folium.Popup("<strong>PCG Warehouse</strong><br>2802 Singleton St<br>Rowlett, TX 75088")
+    popup=folium.Popup("<strong>PCG office</strong><br>2802 Singleton St<br>Rowlett, TX 75088")
 ).add_to(m)
 
 # Territory navigation, shading legend, and ZIP details are managed by zip-search.js.

@@ -10,7 +10,8 @@ All mapped ZIP areas are serviced for all trades. Territory assignment identifie
 - Show All Territories resets the selection and displays the full coverage area. Team buttons filter and fit their respective territories.
 - Territory colors are the default. Property-value shading is optional; each selected ZIP shows the available value basis and source information.
 - Click a ZIP for its coordinator, project manager, backup coordinator, and escalation contact.
-- City labels are deduplicated and spaced according to the current view; ZIP labels appear at close zoom.
+- City names come from OpenStreetMap only, avoiding duplicate labels at ZIP-area centers. ZIP-only labels appear at close zoom.
+- The red pin identifies the PCG office at 2802 Singleton St, Rowlett.
 
 ## Updating the map
 

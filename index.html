@@ -162,7 +162,6 @@ function pcgAddZipSearch(map, zipLayer) {
         var entries = [], byZip = Object.create(null), labelMarkers = [], teamButtons = {};
         var panel, body, input, results, status, card, legend, collapseButton, pendingSearch, labelFrame = null;
         var labelPaneName = 'pcgCityLabels';
-        var majorCities = ['Dallas','Fort Worth','Arlington','Denton','McKinney','Plano','Frisco','Sherman','Tyler','Athens','Corsicana','Waxahachie','Greenville','Rockwall','Rowlett','Terrell'];
 
         function normalize(value) {
             return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -410,26 +409,13 @@ function pcgAddZipSearch(map, zipLayer) {
         function updateLabels() {
             labelMarkers.forEach(function (marker) { map.removeLayer(marker); }); labelMarkers = [];
             if (!map.hasLayer(zipLayer)) return;
-            var zoom = map.getZoom(), size = map.getSize(), active = entries.filter(visible), candidates = [], priorityKeys = majorCities.map(normalize);
+            // OpenStreetMap supplies geographically placed city names. ZIP centroids
+            // are postal-area centers, so repeating city names here misplaces them.
+            var zoom = map.getZoom(), size = map.getSize(), active = entries.filter(visible), candidates = [];
             if (zoom >= 11) {
-                candidates = active.map(function (entry) { return {text: entry.zip + (zoom >= 12 ? ' · ' + entry.city.split('/')[0].trim() : ''), center: entry.center, selected: entry === state.selected, rank: 100}; });
-            } else {
-                var groups = Object.create(null);
-                active.forEach(function (entry) {
-                    var name = cityDisplay(entry.city.split('/')[0]), key = normalize(name); if (!key) return;
-                    if (!groups[key]) groups[key] = {name: name, entries: []}; groups[key].entries.push(entry);
-                });
-                Object.keys(groups).forEach(function (key) {
-                    var group = groups[key], rank = priorityKeys.indexOf(key); if (zoom < 9 && rank < 0) return;
-                    var meanLat = 0, meanLng = 0;
-                    group.entries.forEach(function (entry) { meanLat += entry.center.lat; meanLng += entry.center.lng; });
-                    meanLat /= group.entries.length; meanLng /= group.entries.length;
-                    var representative = group.entries.slice().sort(function (a, b) {
-                        return Math.pow(a.center.lat - meanLat, 2) + Math.pow(a.center.lng - meanLng, 2) - Math.pow(b.center.lat - meanLat, 2) - Math.pow(b.center.lng - meanLng, 2);
-                    })[0];
-                    candidates.push({text: group.name, center: representative.center, selected: false, rank: rank < 0 ? 100 - Math.min(group.entries.length, 40) : rank});
-                });
-                if (state.selected && visible(state.selected)) candidates.unshift({text: state.selected.zip + ' · ' + state.selected.city, center: state.selected.center, selected: true, rank: -1});
+                candidates = active.map(function (entry) { return {text: entry.zip, center: entry.center, selected: entry === state.selected, rank: 100}; });
+            } else if (state.selected && visible(state.selected)) {
+                candidates.push({text: state.selected.zip, center: state.selected.center, selected: true, rank: -1});
             }
             candidates.sort(function (a, b) { return Number(b.selected) - Number(a.selected) || a.rank - b.rank || a.text.localeCompare(b.text); });
             var occupied = [], mapRect = map.getContainer().getBoundingClientRect(), panelRect = panel.getBoundingClientRect();
@@ -4390,18 +4376,18 @@ pcgAddZipSearch(map_67f4ed4e36fb0e740a307e13599c8adb, geo_json_38542bc4bbff268b5
 
 // PCG warehouse address pin (from PCG's published Google Maps address link).
 var pcg_warehouse_marker = L.marker([32.9011982, -96.576295], {
-    title: "PCG Warehouse",
-    alt: "PCG Warehouse",
+    title: "PCG office",
+    alt: "PCG office",
     zIndexOffset: 1000,
     icon: L.AwesomeMarkers.icon({icon: "home", prefix: "fa", markerColor: "red", iconColor: "white"})
 }).addTo(map_67f4ed4e36fb0e740a307e13599c8adb);
-pcg_warehouse_marker.bindTooltip("PCG Warehouse", {
+pcg_warehouse_marker.bindTooltip("PCG office", {
     permanent: true,
     direction: "right",
     offset: [12, -26],
     className: "pcg-warehouse-label"
 });
-pcg_warehouse_marker.bindPopup("<strong>PCG Warehouse</strong><br>2802 Singleton St<br>Rowlett, TX 75088");
+pcg_warehouse_marker.bindPopup("<strong>PCG office</strong><br>2802 Singleton St<br>Rowlett, TX 75088");
 L.marker([33.605494965074605, -96.54657632203924], {icon: L.divIcon({className: 'empty', html: "<div style=\"font-size:10px;font-weight:bold;color:#222;text-align:center;text-shadow:0 0 2px #fff;white-space:nowrap;\">Sherman</div>"})}).addTo(map_67f4ed4e36fb0e740a307e13599c8adb);
 L.marker([33.648736868672415, -96.70012775814067], {icon: L.divIcon({className: 'empty', html: "<div style=\"font-size:10px;font-weight:bold;color:#222;text-align:center;text-shadow:0 0 2px #fff;white-space:nowrap;\">Sherman</div>"})}).addTo(map_67f4ed4e36fb0e740a307e13599c8adb);
 L.marker([32.639844007444815, -96.69254907974631], {icon: L.divIcon({className: 'empty', html: "<div style=\"font-size:10px;font-weight:bold;color:#222;text-align:center;text-shadow:0 0 2px #fff;white-space:nowrap;\">Hutchins</div>"})}).addTo(map_67f4ed4e36fb0e740a307e13599c8adb);
