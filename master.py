@@ -178,12 +178,7 @@ geojson_layer = folium.GeoJson(
         "color": feature["properties"]["borderColor"],
         "weight": 2,
         "fillOpacity": 0.5
-    },
-    tooltip=folium.GeoJsonTooltip(
-        fields=["ZIP Code", "Avg Value", "Territory"],
-        aliases=["ZIP Code:", "Property value:", "Territory:"],
-        sticky=True
-    )
+    }
 )
 geojson_layer.add_to(m)
 
