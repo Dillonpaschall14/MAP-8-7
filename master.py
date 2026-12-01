@@ -141,6 +141,15 @@ if "centroid_geom" in merged_final.columns:
 else:
     merged_clean = merged_final.copy()
 
+# Supplemental ZIPs retain their source geometry, territory, and labeled ACS medians.
+additions_file = Path(__file__).with_name("territory-additions.geojson")
+if additions_file.exists():
+    additions = gpd.read_file(additions_file).to_crs(merged_clean.crs)
+    merged_clean = merged_clean[~merged_clean["ZIP Code"].isin(additions["ZIP Code"])]
+    merged_clean = gpd.GeoDataFrame(
+        pd.concat([merged_clean, additions], ignore_index=True), crs=merged_clean.crs
+    )
+
 # =========================================================
 # CREATE MAP
 # =========================================================
@@ -169,7 +178,7 @@ geojson_layer = folium.GeoJson(
     },
     tooltip=folium.GeoJsonTooltip(
         fields=["ZIP Code", "Avg Value", "Territory"],
-        aliases=["ZIP Code:", "Avg Value:", "Territory:"],
+        aliases=["ZIP Code:", "Property value:", "Territory:"],
         sticky=True
     )
 )
